@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Expenses')}"></head>
+<body>
+<div class="app-wrapper">
+    <aside th:replace="~{fragments/layout :: sidebar('expenses')}"></aside>
+
+    <div class="main-content">
+        <div th:replace="~{fragments/layout :: mobileNav('expenses')}"></div>
+
+        <main class="page-container">
+            <div th:replace="~{fragments/layout :: alerts}"></div>
+
+            <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
+                <div>
+                    <h1 class="h3 fw-bold mb-1">Expense History</h1>
+                    <p class="text-muted mb-0">Categorize and review every expense</p>
+                </div>
+                <a th:href="@{/expenses/new}" class="btn btn-danger">
+                    <i class="bi bi-plus-lg me-1"></i> Add Expense
+                </a>
+            </div>
+
+            <!-- Filter & Total Summary -->
+            <div class="sb-card p-3 mb-4">
+                <div class="row g-3 align-items-center">
+                    <div class="col-12 col-lg-8">
+                        <form th:action="@{/expenses}" method="get" class="d-flex flex-wrap align-items-center gap-2">
+                            <select name="category" class="form-select form-select-sm" style="width:170px;">
+                                <option value="">All Categories</option>
+                                <option th:each="c : ${categories}"
+                                        th:value="${c.name()}"
+                                        th:text="${c.displayName}"
+                                        th:selected="${c == selectedCategory}"></option>
+                            </select>
+                            <select name="month" class="form-select form-select-sm" style="width:135px;">
+                                <option value="">Any Month</option>
+                                <option th:each="m : ${months}"
+                                        th:value="${m.value}"
+                                        th:text="${#strings.capitalize(#strings.toLowerCase(m.name()))}"
+                                        th:selected="${m.value == selectedMonth}"></option>
+                            </select>
+                            <select name="year" class="form-select form-select-sm" style="width:95px;">
+                                <option value="">Any Year</option>
+                                <option th:each="y : ${years}"
+                                        th:value="${y}"
+                                        th:text="${y}"
+                                        th:selected="${y == selectedYear}"></option>
+                            </select>
+                            <button type="submit" class="btn btn-primary btn-sm">
+                                <i class="bi bi-funnel"></i> Apply
+                            </button>
+                            <a th:if="${isFiltered}" th:href="@{/expenses}" class="btn btn-outline-secondary btn-sm">
+                                Reset
+                            </a>
+                        </form>
+                    </div>
+                    <div class="col-12 col-lg-4 text-lg-end">
+                        <span class="text-muted small d-block"
+                              th:text="${isFiltered} ? 'Filtered Total Expenses' : 'Total Expenses (All Records)'">Total</span>
+                        <span class="fs-5 fw-bold text-danger"
+                              th:text="'LKR ' + ${#numbers.formatDecimal(totalAmount, 1, 'COMMA', 2, 'POINT')}">LKR 0.00</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Table -->
+            <div class="sb-card overflow-hidden">
+                <div th:if="${!#lists.isEmpty(expenses)}" class="table-responsive">
+                    <table class="table table-hover mb-0">
+                        <thead>
+                        <tr>
+                            <th>Date</th>
+                            <th>Title</th>
+                            <th>Category</th>
+                            <th>Notes</th>
+                            <th class="text-end">Amount</th>
+                            <th class="text-end" style="width:150px;">Actions</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="expense : ${expenses}">
+                            <td class="text-muted" th:text="${#temporals.format(expense.expenseDate, 'dd MMM yyyy')}">01 Jan 2026</td>
+                            <td class="fw-semibold" th:text="${expense.title}">Groceries</td>
+                            <td>
+                                <span class="category-pill"
+                                      th:style="'background-color:' + ${expense.category.color} + '1a; color:' + ${expense.category.color} + ';'">
+                                    <i class="bi" th:classappend="${expense.category.icon}"></i>
+                                    <span th:text="${expense.category.displayName}">Food &amp; Dining</span>
+                                </span>
+                            </td>
+                            <td class="text-muted small" th:text="${#strings.isEmpty(expense.notes) ? '—' : expense.notes}">—</td>
+                            <td class="text-end fw-bold text-danger"
+                                th:text="'- LKR ' + ${#numbers.formatDecimal(expense.amount, 1, 'COMMA', 2, 'POINT')}">- LKR 0.00</td>
+                            <td class="text-end">
+                                <a th:href="@{/expenses/{id}/edit(id=${expense.id})}"
+                                   class="btn btn-outline-primary btn-sm me-1" title="Edit">
+                                    <i class="bi bi-pencil"></i>
+                                </a>
+                                <form th:action="@{/expenses/{id}/delete(id=${expense.id})}" method="post" class="d-inline"
+                                      onsubmit="return confirm('Delete this expense record?');">
+                                    <button type="submit" class="btn btn-outline-danger btn-sm" title="Delete">
+                                        <i class="bi bi-trash"></i>
+                                    </button>
+                                </form>
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div th:if="${#lists.isEmpty(expenses)}" class="empty-state">
+                    <i class="bi bi-receipt"></i>
+                    <p class="mb-2">No expense records found.</p>
+                    <a th:href="@{/expenses/new}" class="btn btn-danger btn-sm">Add Your First Expense</a>
+                </div>
+            </div>
+        </main>
+
+        <footer th:replace="~{fragments/layout :: footer}"></footer>
+    </div>
+</div>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

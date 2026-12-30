@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Budgets')}"></head>
+<body>
+<div class="app-wrapper">
+    <aside th:replace="~{fragments/layout :: sidebar('budgets')}"></aside>
+
+    <div class="main-content">
+        <div th:replace="~{fragments/layout :: mobileNav('budgets')}"></div>
+
+        <main class="page-container">
+            <div th:replace="~{fragments/layout :: alerts}"></div>
+
+            <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
+                <div>
+                    <h1 class="h3 fw-bold mb-1">Budget Management</h1>
+                    <p class="text-muted mb-0">Monthly &amp; category spending limits for
+                        <span class="fw-semibold text-dark" th:text="${monthLabel}">December 2026</span>
+                    </p>
+                </div>
+
+                <div class="d-flex flex-wrap align-items-center gap-2">
+                    <form th:action="@{/budgets}" method="get" class="d-flex align-items-center gap-2">
+                        <select name="month" class="form-select form-select-sm" style="width:140px;">
+                            <option th:each="m : ${months}"
+                                    th:value="${m.value}"
+                                    th:text="${#strings.capitalize(#strings.toLowerCase(m.name()))}"
+                                    th:selected="${m.value == selectedMonth}"></option>
+                        </select>
+                        <select name="year" class="form-select form-select-sm" style="width:95px;">
+                            <option th:each="y : ${years}"
+                                    th:value="${y}"
+                                    th:text="${y}"
+                                    th:selected="${y == selectedYear}"></option>
+                        </select>
+                        <button type="submit" class="btn btn-outline-secondary btn-sm">
+                            <i class="bi bi-funnel"></i> View
+                        </button>
+                    </form>
+                    <a th:href="@{/budgets/new(year=${selectedYear},month=${selectedMonth})}" class="btn btn-primary btn-sm">
+                        <i class="bi bi-plus-lg me-1"></i> Create Budget
+                    </a>
+                </div>
+            </div>
+
+            <!-- Overall Monthly Budget Card -->
+            <div class="sb-card p-4 mb-4">
+                <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-3">
+                    <div>
+                        <span class="badge bg-primary-subtle text-primary mb-2">Overall Monthly Budget</span>
+                        <h2 class="h4 fw-bold mb-0" th:text="${monthLabel}">December 2026</h2>
+                    </div>
+
+                    <div th:if="${overallBudget != null}" class="d-flex align-items-center gap-2">
+                        <span class="badge rounded-pill" th:classappend="${overallBudget.badgeClass}"
+                              th:text="${overallBudget.statusLabel}">On Track</span>
+                        <a th:href="@{/budgets/{id}/edit(id=${overallBudget.budget.id})}" class="btn btn-outline-primary btn-sm">
+                            <i class="bi bi-pencil"></i> Edit
+                        </a>
+                        <form th:action="@{/budgets/{id}/delete(id=${overallBudget.budget.id},year=${selectedYear},month=${selectedMonth})}"
+                              method="post" class="d-inline"
+                              onsubmit="return confirm('Delete this monthly budget?');">
+                            <button type="submit" class="btn btn-outline-danger btn-sm">
+                                <i class="bi bi-trash"></i>
+                            </button>
+                        </form>
+                    </div>
+                    <div th:if="${overallBudget == null}">
+                        <a th:href="@{/budgets/new(year=${selectedYear},month=${selectedMonth})}" class="btn btn-outline-primary btn-sm">
+                            <i class="bi bi-plus-lg me-1"></i> Set Overall Budget
+                        </a>
+                    </div>
+                </div>
+
+                <div th:if="${overallBudget != null}">
+                    <div class="row g-3 mb-3">
+                        <div class="col-12 col-sm-4">
+                            <div class="small text-muted">Budget Limit</div>
+                            <div class="fs-5 fw-bold"
+                                 th:text="'LKR ' + ${#numbers.formatDecimal(overallBudget.budget.limitAmount, 1, 'COMMA', 2, 'POINT')}">LKR 0.00</div>
+                        </div>
+                        <div class="col-12 col-sm-4">
+                            <div class="small text-muted">Total Spent</div>
+                            <div class="fs-5 fw-bold text-danger"
+                                 th:text="'LKR ' + ${#numbers.formatDecimal(overallBudget.spent, 1, 'COMMA', 2, 'POINT')}">LKR 0.00</div>
+                        </div>
+                        <div class="col-12 col-sm-4">
+                            <div class="small text-muted" th:text="${overallBudget.overBudget} ? 'Over Budget By' : 'Remaining Budget'">Remaining</div>
+                            <div class="fs-5 fw-bold"
+                                 th:classappend="${overallBudget.overBudget} ? ' text-danger' : ' text-success'"
+                                 th:text="'LKR ' + ${#numbers.formatDecimal(overallBudget.remaining.abs(), 1, 'COMMA', 2, 'POINT')}">LKR 0.00</div>
+                        </div>
+                    </div>
+                    <div class="progress" style="height:12px; border-radius:999px;">
+                        <div class="progress-bar"
+                             th:classappend="${overallBudget.progressBarClass}"
+                             th:style="'width:' + ${overallBudget.barWidth} + '%'"
+                             th:text="${overallBudget.percentUsed} + '%'">0%</div>
+                    </div>
+                </div>
+
+                <div th:if="${overallBudget == null}" class="text-muted">
+                    No overall monthly budget is set yet for <span th:text="${monthLabel}"></span>.
+                    Total spent so far:
+                    <strong class="text-danger"
+                            th:text="'LKR ' + ${#numbers.formatDecimal(totalMonthSpent, 1, 'COMMA', 2, 'POINT')}">LKR 0.00</strong>
+                    <span th:if="${totalCategoryBudget.signum() > 0}">
+                        (sum of category budgets:
+                        <strong th:text="'LKR ' + ${#numbers.formatDecimal(totalCategoryBudget, 1, 'COMMA', 2, 'POINT')}">LKR 0.00</strong>)
+                    </span>.
+                </div>
+            </div>
+
+            <!-- Category Budgets Grid -->
+            <div class="d-flex align-items-center justify-content-between mb-3">
+                <h2 class="h5 fw-bold mb-0">Category Budgets</h2>
+                <span class="text-muted small" th:text="${#lists.size(categoryBudgets)} + ' configured'">0 configured</span>
+            </div>
+
+            <div th:if="${!#lists.isEmpty(categoryBudgets)}" class="row g-3">
+                <div th:each="bp : ${categoryBudgets}" class="col-12 col-md-6 col-xl-4">
+                    <div class="sb-card p-3 h-100">
+                        <div class="d-flex align-items-center justify-content-between mb-2">
+                            <span class="category-pill"
+                                  th:style="'background-color:' + ${bp.budget.category.color} + '1a; color:' + ${bp.budget.category.color} + ';'">
+                                <i class="bi" th:classappend="${bp.budget.category.icon}"></i>
+                                <span th:text="${bp.budget.category.displayName}">Category</span>
+                            </span>
+                            <span class="badge rounded-pill" th:classappend="${bp.badgeClass}" th:text="${bp.statusLabel}">On Track</span>
+                        </div>
+
+                        <div class="d-flex justify-content-between small text-muted mt-3 mb-1">
+                            <span>Spent: <strong class="text-dark"
+                                    th:text="'LKR ' + ${#numbers.formatDecimal(bp.spent, 1, 'COMMA', 2, 'POINT')}">0</strong></span>
+                            <span>Limit: <strong class="text-dark"
+                                    th:text="'LKR ' + ${#numbers.formatDecimal(bp.budget.limitAmount, 1, 'COMMA', 2, 'POINT')}">0</strong></span>
+                        </div>
+
+                        <div class="progress mb-2" style="height:10px; border-radius:999px;">
+                            <div class="progress-bar"
+                                 th:classappend="${bp.progressBarClass}"
+                                 th:style="'width:' + ${bp.barWidth} + '%'"></div>
+                        </div>
+
+                        <div class="d-flex align-items-center justify-content-between mt-2">
+                            <span class="small fw-semibold"
+                                  th:classappend="${bp.overBudget} ? ' text-danger' : ' text-success'"
+                                  th:text="${bp.overBudget} ? ('Over: LKR ' + ${#numbers.formatDecimal(bp.remaining.abs(), 1, 'COMMA', 2, 'POINT')}) : ('Remaining: LKR ' + ${#numbers.formatDecimal(bp.remaining, 1, 'COMMA', 2, 'POINT')})">
+                            </span>
+                            <div class="d-flex gap-1">
+                                <a th:href="@{/budgets/{id}/edit(id=${bp.budget.id})}"
+                                   class="btn btn-outline-primary btn-sm py-0 px-2" title="Edit">
+                                    <i class="bi bi-pencil"></i>
+                                </a>
+                                <form th:action="@{/budgets/{id}/delete(id=${bp.budget.id},year=${selectedYear},month=${selectedMonth})}"
+                                      method="post" class="d-inline"
+                                      onsubmit="return confirm('Delete this category budget?');">
+                                    <button type="submit" class="btn btn-outline-danger btn-sm py-0 px-2" title="Delete">
+                                        <i class="bi bi-trash"></i>
+                                    </button>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div th:if="${#lists.isEmpty(categoryBudgets)}" class="sb-card empty-state">
+                <i class="bi bi-pie-chart"></i>
+                <p class="mb-2">No category-specific budgets set for <span th:text="${monthLabel}"></span>.</p>
+                <a th:href="@{/budgets/new(year=${selectedYear},month=${selectedMonth})}" class="btn btn-primary btn-sm">
+                    Add Category Budget
+                </a>
+            </div>
+        </main>
+
+        <footer th:replace="~{fragments/layout :: footer}"></footer>
+    </div>
+</div>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

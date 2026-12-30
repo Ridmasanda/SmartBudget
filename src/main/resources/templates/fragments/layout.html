@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:fragment="head(pageTitle)">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title th:text="${pageTitle} + ' | SmartBudget'">SmartBudget</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+
+<body>
+<!-- Desktop Sidebar -->
+<aside class="sidebar" th:fragment="sidebar(activePage)">
+    <div class="sidebar-brand d-flex align-items-center gap-2">
+        <span class="brand-icon"><i class="bi bi-wallet2"></i></span>
+        <div>
+            <div class="fw-bold fs-5 text-white lh-sm">SmartBudget</div>
+            <div class="text-secondary small">Personal Finance</div>
+        </div>
+    </div>
+
+    <nav class="sidebar-nav">
+        <a th:href="@{/}" class="sidebar-link" th:classappend="${activePage == 'dashboard'} ? ' active'">
+            <i class="bi bi-speedometer2"></i><span>Dashboard</span>
+        </a>
+        <a th:href="@{/incomes}" class="sidebar-link" th:classappend="${activePage == 'incomes'} ? ' active'">
+            <i class="bi bi-arrow-down-left-circle"></i><span>Incomes</span>
+        </a>
+        <a th:href="@{/expenses}" class="sidebar-link" th:classappend="${activePage == 'expenses'} ? ' active'">
+            <i class="bi bi-arrow-up-right-circle"></i><span>Expenses</span>
+        </a>
+        <a th:href="@{/budgets}" class="sidebar-link" th:classappend="${activePage == 'budgets'} ? ' active'">
+            <i class="bi bi-pie-chart"></i><span>Budgets</span>
+        </a>
+        <a th:href="@{/reports}" class="sidebar-link" th:classappend="${activePage == 'reports'} ? ' active'">
+            <i class="bi bi-bar-chart-line"></i><span>Reports</span>
+        </a>
+    </nav>
+
+    <div class="sidebar-footer">
+        <i class="bi bi-database-check me-1 text-success"></i> MySQL Connected Mode
+    </div>
+</aside>
+
+<!-- Mobile Navbar + Offcanvas -->
+<div th:fragment="mobileNav(activePage)">
+    <div class="mobile-topbar d-lg-none d-flex align-items-center justify-content-between">
+        <a th:href="@{/}" class="d-flex align-items-center gap-2 text-white text-decoration-none fw-bold">
+            <span class="brand-icon" style="width:32px;height:32px;font-size:1rem;"><i class="bi bi-wallet2"></i></span>
+            <span>SmartBudget</span>
+        </a>
+        <button class="btn btn-outline-light btn-sm" type="button" data-bs-toggle="offcanvas"
+                data-bs-target="#mobileSidebar" aria-controls="mobileSidebar">
+            <i class="bi bi-list fs-5"></i>
+        </button>
+    </div>
+
+    <div class="offcanvas offcanvas-start text-bg-dark d-lg-none" tabindex="-1" id="mobileSidebar"
+         style="background-color:#0f172a !important; width:260px;">
+        <div class="offcanvas-header border-bottom border-secondary">
+            <h5 class="offcanvas-title fw-bold">SmartBudget</h5>
+            <button type="button" class="btn-close btn-close-white" data-bs-dismiss="offcanvas" aria-label="Close"></button>
+        </div>
+        <div class="offcanvas-body p-2">
+            <a th:href="@{/}" class="sidebar-link" th:classappend="${activePage == 'dashboard'} ? ' active'">
+                <i class="bi bi-speedometer2"></i><span>Dashboard</span>
+            </a>
+            <a th:href="@{/incomes}" class="sidebar-link" th:classappend="${activePage == 'incomes'} ? ' active'">
+                <i class="bi bi-arrow-down-left-circle"></i><span>Incomes</span>
+            </a>
+            <a th:href="@{/expenses}" class="sidebar-link" th:classappend="${activePage == 'expenses'} ? ' active'">
+                <i class="bi bi-arrow-up-right-circle"></i><span>Expenses</span>
+            </a>
+            <a th:href="@{/budgets}" class="sidebar-link" th:classappend="${activePage == 'budgets'} ? ' active'">
+                <i class="bi bi-pie-chart"></i><span>Budgets</span>
+            </a>
+            <a th:href="@{/reports}" class="sidebar-link" th:classappend="${activePage == 'reports'} ? ' active'">
+                <i class="bi bi-bar-chart-line"></i><span>Reports</span>
+            </a>
+        </div>
+    </div>
+</div>
+
+<!-- Flash Messages -->
+<div th:fragment="alerts">
+    <div th:if="${successMessage}" class="alert alert-success alert-dismissible fade show d-flex align-items-center gap-2 rounded-3" role="alert">
+        <i class="bi bi-check-circle-fill"></i>
+        <span th:text="${successMessage}">Success</span>
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+    <div th:if="${errorMessage}" class="alert alert-danger alert-dismissible fade show d-flex align-items-center gap-2 rounded-3" role="alert">
+        <i class="bi bi-exclamation-triangle-fill"></i>
+        <span th:text="${errorMessage}">Error</span>
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+</div>
+
+<!-- Shared Footer & Scripts -->
+<footer th:fragment="footer" class="text-center text-muted small py-3 px-4 border-top bg-white no-print">
+    SmartBudget &mdash; Personal Budget &amp; Expense Tracker (Spring Boot 3.5.9 &amp; MySQL)
+</footer>
+
+<th:block th:fragment="scripts">
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+    <script th:src="@{/js/charts.js}"></script>
+</th:block>
+</body>
+</html>

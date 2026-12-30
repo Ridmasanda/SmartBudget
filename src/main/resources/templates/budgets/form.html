@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head(${isEdit} ? 'Edit Budget' : 'Create Budget')}"></head>
+<body>
+<div class="app-wrapper">
+    <aside th:replace="~{fragments/layout :: sidebar('budgets')}"></aside>
+
+    <div class="main-content">
+        <div th:replace="~{fragments/layout :: mobileNav('budgets')}"></div>
+
+        <main class="page-container">
+            <div class="mb-4">
+                <a th:href="@{/budgets(year=${budget.budgetYear},month=${budget.budgetMonth})}" class="text-decoration-none text-muted small">
+                    <i class="bi bi-arrow-left me-1"></i> Back to Budgets
+                </a>
+                <h1 class="h3 fw-bold mt-2 mb-0" th:text="${isEdit} ? 'Edit Budget' : 'Create Budget'">Create Budget</h1>
+            </div>
+
+            <div class="sb-card form-card p-4">
+                <div th:if="${formError}" class="alert alert-danger d-flex align-items-center gap-2" role="alert">
+                    <i class="bi bi-exclamation-triangle-fill"></i>
+                    <span th:text="${formError}">Duplicate budget error</span>
+                </div>
+
+                <form th:action="${isEdit} ? @{/budgets/{id}(id=${budget.id})} : @{/budgets}"
+                      th:object="${budget}" method="post" novalidate>
+
+                    <div class="row g-3 mb-3">
+                        <div class="col-12 col-sm-6">
+                            <label for="budgetMonth" class="form-label fw-semibold">Month <span class="text-danger">*</span></label>
+                            <select id="budgetMonth" th:field="*{budgetMonth}" class="form-select"
+                                    th:classappend="${#fields.hasErrors('budgetMonth')} ? ' is-invalid'" required>
+                                <option th:each="m : ${months}"
+                                        th:value="${m.value}"
+                                        th:text="${#strings.capitalize(#strings.toLowerCase(m.name()))}"></option>
+                            </select>
+                            <div class="invalid-feedback" th:errors="*{budgetMonth}">Month error</div>
+                        </div>
+
+                        <div class="col-12 col-sm-6">
+                            <label for="budgetYear" class="form-label fw-semibold">Year <span class="text-danger">*</span></label>
+                            <select id="budgetYear" th:field="*{budgetYear}" class="form-select"
+                                    th:classappend="${#fields.hasErrors('budgetYear')} ? ' is-invalid'" required>
+                                <option th:each="y : ${years}" th:value="${y}" th:text="${y}"></option>
+                            </select>
+                            <div class="invalid-feedback" th:errors="*{budgetYear}">Year error</div>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="category" class="form-label fw-semibold">Budget Scope</label>
+                        <select id="category" th:field="*{category}" class="form-select"
+                                th:classappend="${#fields.hasErrors('category')} ? ' is-invalid'">
+                            <option value="">Overall Monthly Budget (All Categories)</option>
+                            <option th:each="c : ${categories}"
+                                    th:value="${c.name()}"
+                                    th:text="${c.displayName}"></option>
+                        </select>
+                        <div class="form-text">Leave as "Overall Monthly Budget" for your total monthly cap, or select a specific category.</div>
+                        <div class="invalid-feedback" th:errors="*{category}">Category error</div>
+                    </div>
+
+                    <div class="mb-4">
+                        <label for="limitAmount" class="form-label fw-semibold">Budget Limit (LKR) <span class="text-danger">*</span></label>
+                        <input type="number" step="0.01" min="0.01" id="limitAmount" th:field="*{limitAmount}" class="form-control"
+                               th:classappend="${#fields.hasErrors('limitAmount')} ? ' is-invalid'"
+                               placeholder="0.00" required>
+                        <div class="invalid-feedback" th:errors="*{limitAmount}">Limit error</div>
+                    </div>
+
+                    <div class="d-flex gap-2">
+                        <button type="submit" class="btn btn-primary px-4">
+                            <i class="bi bi-check-lg me-1"></i>
+                            <span th:text="${isEdit} ? 'Update Budget' : 'Save Budget'">Save</span>
+                        </button>
+                        <a th:href="@{/budgets(year=${budget.budgetYear},month=${budget.budgetMonth})}" class="btn btn-outline-secondary">Cancel</a>
+                    </div>
+                </form>
+            </div>
+        </main>
+
+        <footer th:replace="~{fragments/layout :: footer}"></footer>
+    </div>
+</div>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

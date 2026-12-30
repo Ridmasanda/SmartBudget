@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Reports')}"></head>
+<body>
+<div class="app-wrapper">
+    <aside th:replace="~{fragments/layout :: sidebar('reports')}"></aside>
+
+    <div class="main-content">
+        <div th:replace="~{fragments/layout :: mobileNav('reports')}"></div>
+
+        <main class="page-container">
+            <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
+                <div>
+                    <h1 class="h3 fw-bold mb-1">Financial Reports</h1>
+                    <p class="text-muted mb-0">
+                        Monthly summary &amp; category analysis for
+                        <span class="fw-semibold text-dark" th:text="${currentSummary.label()}">December 2026</span>
+                    </p>
+                </div>
+
+                <div class="d-flex flex-wrap align-items-center gap-2 no-print">
+                    <form th:action="@{/reports}" method="get" class="d-flex align-items-center gap-2">
+                        <select name="month" class="form-select form-select-sm" style="width:140px;">
+                            <option th:each="m : ${months}"
+                                    th:value="${m.value}"
+                                    th:text="${#strings.capitalize(#strings.toLowerCase(m.name()))}"
+                                    th:selected="${m.value == selectedMonth}"></option>
+                        </select>
+                        <select name="year" class="form-select form-select-sm" style="width:95px;">
+                            <option th:each="y : ${years}"
+                                    th:value="${y}"
+                                    th:text="${y}"
+                                    th:selected="${y == selectedYear}"></option>
+                        </select>
+                        <button type="submit" class="btn btn-primary btn-sm">
+                            <i class="bi bi-funnel"></i> Generate
+                        </button>
+                    </form>
+                    <button type="button" onclick="window.print()" class="btn btn-outline-secondary btn-sm">
+                        <i class="bi bi-printer me-1"></i> Print
+                    </button>
+                </div>
+            </div>
+
+            <!-- Yearly Summary Cards -->
+            <div class="row g-3 mb-4">
+                <div class="col-12 col-sm-6 col-xl-3">
+                    <div class="sb-card p-3 h-100">
+                        <div class="small text-muted fw-semibold text-uppercase" th:text="${selectedYear} + ' Income'">Year Income</div>
+                        <div class="kpi-value text-success mt-2"
+                             th:text="'LKR ' + ${#numbers.formatDecimal(yearTotalIncome, 1, 'COMMA', 2, 'POINT')}">LKR 0.00</div>
+                    </div>
+                </div>
+                <div class="col-12 col-sm-6 col-xl-3">
+                    <div class="sb-card p-3 h-100">
+                        <div class="small text-muted fw-semibold text-uppercase" th:text="${selectedYear} + ' Expenses'">Year Expenses</div>
+                        <div class="kpi-value text-danger mt-2"
+                             th:text="'LKR ' + ${#numbers.formatDecimal(yearTotalExpense, 1, 'COMMA', 2, 'POINT')}">LKR 0.00</div>
+                    </div>
+                </div>
+                <div class="col-12 col-sm-6 col-xl-3">
+                    <div class="sb-card p-3 h-100">
+                        <div class="small text-muted fw-semibold text-uppercase" th:text="${selectedYear} + ' Net Balance'">Year Net</div>
+                        <div class="kpi-value mt-2"
+                             th:classappend="${yearNetBalance.signum() < 0} ? ' text-danger' : ' text-primary'"
+                             th:text="'LKR ' + ${#numbers.formatDecimal(yearNetBalance, 1, 'COMMA', 2, 'POINT')}">LKR 0.00</div>
+                    </div>
+                </div>
+                <div class="col-12 col-sm-6 col-xl-3">
+                    <div class="sb-card p-3 h-100">
+                        <div class="small text-muted fw-semibold text-uppercase">Annual Savings Rate</div>
+                        <div class="kpi-value text-dark mt-2" th:text="${yearSavingsRate} + '%'">0.0%</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Month-over-Month Comparison -->
+            <div class="sb-card p-4 mb-4">
+                <h2 class="h5 fw-bold mb-3">
+                    Month-over-Month Comparison
+                    <span class="text-muted fw-normal fs-6"
+                          th:text="'(' + ${currentSummary.label()} + ' vs ' + ${previousSummary.label()} + ')'"></span>
+                </h2>
+                <div class="row g-3">
+                    <div class="col-12 col-md-4">
+                        <div class="p-3 rounded-3 bg-light">
+                            <div class="small text-muted">Income Change</div>
+                            <div class="fs-5 fw-bold text-success mt-1"
+                                 th:text="'LKR ' + ${#numbers.formatDecimal(currentSummary.totalIncome(), 1, 'COMMA', 2, 'POINT')}">LKR 0.00</div>
+                            <div class="small mt-1"
+                                 th:classappend="${incomeDelta.signum() >= 0} ? ' text-success' : ' text-danger'"
+                                 th:text="(${incomeDelta.signum() >= 0} ? '+' : '') + 'LKR ' + ${#numbers.formatDecimal(incomeDelta, 1, 'COMMA', 2, 'POINT')} + ' vs prev month'"></div>
+                        </div>
+                    </div>
+                    <div class="col-12 col-md-4">
+                        <div class="p-3 rounded-3 bg-light">
+                            <div class="small text-muted">Expense Change</div>
+                            <div class="fs-5 fw-bold text-danger mt-1"
+                                 th:text="'LKR ' + ${#numbers.formatDecimal(currentSummary.totalExpense(), 1, 'COMMA', 2, 'POINT')}">LKR 0.00</div>
+                            <div class="small mt-1"
+                                 th:classappend="${expenseDelta.signum() <= 0} ? ' text-success' : ' text-danger'"
+                                 th:text="(${expenseDelta.signum() >= 0} ? '+' : '') + 'LKR ' + ${#numbers.formatDecimal(expenseDelta, 1, 'COMMA', 2, 'POINT')} + ' vs prev month'"></div>
+                        </div>
+                    </div>
+                    <div class="col-12 col-md-4">
+                        <div class="p-3 rounded-3 bg-light">
+                            <div class="small text-muted">Net Monthly Balance</div>
+                            <div class="fs-5 fw-bold mt-1"
+                                 th:classappend="${currentSummary.netBalance().signum() < 0} ? ' text-danger' : ' text-primary'"
+                                 th:text="'LKR ' + ${#numbers.formatDecimal(currentSummary.netBalance(), 1, 'COMMA', 2, 'POINT')}">LKR 0.00</div>
+                            <div class="small text-muted mt-1"
+                                 th:text="'Savings rate: ' + ${currentSummary.savingsRate()} + '%'">Savings rate: 0%</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Yearly Chart & Category Doughnut -->
+            <div class="row g-3 mb-4">
+                <div class="col-12 col-xl-8">
+                    <div class="sb-card p-3 p-md-4 h-100">
+                        <h2 class="h5 fw-bold mb-1" th:text="${selectedYear} + ' Income vs Expenses'">Income vs Expenses</h2>
+                        <small class="text-muted d-block mb-3">Monthly comparison across the entire year</small>
+                        <div class="chart-container">
+                            <canvas id="yearlyComparisonChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-12 col-xl-4">
+                    <div class="sb-card p-3 p-md-4 h-100">
+                        <h2 class="h5 fw-bold mb-1">Category Breakdown</h2>
+                        <small class="text-muted d-block mb-3" th:text="${currentSummary.label()}"></small>
+                        <div th:if="${!#lists.isEmpty(categorySummaries)}" class="chart-container">
+                            <canvas id="reportCategoryChart"></canvas>
+                        </div>
+                        <div th:if="${#lists.isEmpty(categorySummaries)}" class="empty-state">
+                            <i class="bi bi-pie-chart"></i>
+                            <p class="mb-0">No expenses for <span th:text="${currentSummary.label()}"></span>.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Category-based Expense Analysis Table -->
+            <div class="sb-card overflow-hidden mb-4">
+                <div class="p-3 p-md-4 border-bottom">
+                    <h2 class="h5 fw-bold mb-0">Category-Based Expense Analysis (<span th:text="${currentSummary.label()}"></span>)</h2>
+                </div>
+                <div th:if="${!#lists.isEmpty(categorySummaries)}" class="table-responsive">
+                    <table class="table table-hover mb-0">
+                        <thead>
+                        <tr>
+                            <th>Category</th>
+                            <th class="text-center">Transactions</th>
+                            <th class="text-end">Total Spent</th>
+                            <th style="width:180px;">Share</th>
+                            <th class="text-end">Category Budget</th>
+                            <th class="text-end">Remaining</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="cs : ${categorySummaries}">
+                            <td>
+                                <span class="category-pill"
+                                      th:style="'background-color:' + ${cs.color()} + '1a; color:' + ${cs.color()} + ';'">
+                                    <i class="bi" th:classappend="${cs.icon()}"></i>
+                                    <span th:text="${cs.label()}">Category</span>
+                                </span>
+                            </td>
+                            <td class="text-center" th:text="${cs.transactionCount()}">0</td>
+                            <td class="text-end fw-bold text-danger"
+                                th:text="'LKR ' + ${#numbers.formatDecimal(cs.totalAmount(), 1, 'COMMA', 2, 'POINT')}">LKR 0.00</td>
+                            <td>
+                                <div class="d-flex align-items-center gap-2">
+                                    <div class="progress flex-grow-1" style="height:8px;">
+                                        <div class="progress-bar"
+                                             th:style="'width:' + ${cs.percentage()} + '%; background-color:' + ${cs.color()} + ';'"></div>
+                                    </div>
+                                    <span class="small fw-semibold" th:text="${cs.percentage()} + '%'">0%</span>
+                                </div>
+                            </td>
+                            <td class="text-end text-muted"
+                                th:text="${cs.hasBudget()} ? ('LKR ' + ${#numbers.formatDecimal(cs.budgetLimit(), 1, 'COMMA', 2, 'POINT')}) : 'Not Set'">—</td>
+                            <td class="text-end fw-semibold"
+                                th:classappend="${cs.hasBudget()} ? (${cs.isOverBudget()} ? ' text-danger' : ' text-success') : ' text-muted'"
+                                th:text="${cs.hasBudget()} ? ('LKR ' + ${#numbers.formatDecimal(cs.remainingBudget(), 1, 'COMMA', 2, 'POINT')}) : '—'">—</td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div th:if="${#lists.isEmpty(categorySummaries)}" class="empty-state">
+                    <i class="bi bi-bar-chart"></i>
+                    <p class="mb-0">No expense data recorded for <span th:text="${currentSummary.label()}"></span>.</p>
+                </div>
+            </div>
+
+            <!-- 12-Month Summary Table -->
+            <div class="sb-card overflow-hidden">
+                <div class="p-3 p-md-4 border-bottom">
+                    <h2 class="h5 fw-bold mb-0" th:text="${selectedYear} + ' Monthly Financial Summary'">Monthly Summary</h2>
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0">
+                        <thead>
+                        <tr>
+                            <th>Month</th>
+                            <th class="text-end">Income</th>
+                            <th class="text-end">Expenses</th>
+                            <th class="text-end">Net Balance</th>
+                            <th class="text-end">Savings Rate</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="ms : ${yearlySummaries}"
+                            th:classappend="${ms.month() == selectedMonth} ? ' table-primary'">
+                            <td class="fw-semibold" th:text="${ms.label()}">January</td>
+                            <td class="text-end text-success"
+                                th:text="'LKR ' + ${#numbers.formatDecimal(ms.totalIncome(), 1, 'COMMA', 2, 'POINT')}">LKR 0.00</td>
+                            <td class="text-end text-danger"
+                                th:text="'LKR ' + ${#numbers.formatDecimal(ms.totalExpense(), 1, 'COMMA', 2, 'POINT')}">LKR 0.00</td>
+                            <td class="text-end fw-semibold"
+                                th:classappend="${ms.netBalance().signum() < 0} ? ' text-danger' : ' text-dark'"
+                                th:text="'LKR ' + ${#numbers.formatDecimal(ms.netBalance(), 1, 'COMMA', 2, 'POINT')}">LKR 0.00</td>
+                            <td class="text-end" th:text="${ms.savingsRate()} + '%'">0.0%</td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </main>
+
+        <footer th:replace="~{fragments/layout :: footer}"></footer>
+    </div>
+</div>
+
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+<script th:inline="javascript">
+    document.addEventListener("DOMContentLoaded", function () {
+        const labels = /*[[${chartLabels}]]*/ [];
+        const incomes = /*[[${chartIncomes}]]*/ [];
+        const expenses = /*[[${chartExpenses}]]*/ [];
+        window.SmartBudgetCharts.renderIncomeExpenseBar("yearlyComparisonChart", labels, incomes, expenses);
+
+        const catLabels = /*[[${catLabels}]]*/ [];
+        const catAmounts = /*[[${catAmounts}]]*/ [];
+        const catColors = /*[[${catColors}]]*/ [];
+        window.SmartBudgetCharts.renderCategoryDoughnut("reportCategoryChart", catLabels, catAmounts, catColors);
+    });
+</script>
+</body>
+</html>
